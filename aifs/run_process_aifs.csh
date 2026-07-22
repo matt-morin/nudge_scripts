@@ -1,7 +1,8 @@
 #!/bin/tcsh
-#SBATCH --ntasks=1
+#SBATCH --chdir=/autofs/ncrc-svm1_home2/Matthew.Morin/NGGPS/nudge_scripts/aifs
 #SBATCH --output=./stdout/%x.out
 #SBATCH --open-mode=append
+#SBATCH --ntasks=1
 #SBATCH --time=00:15:00
 #SBATCH --clusters=c5
 #SBATCH --account=gfdl_w
