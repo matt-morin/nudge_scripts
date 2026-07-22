@@ -27,7 +27,7 @@
 # NOTES:
 #   --- Full src file format:
 #       https://storage.googleapis.com/ecmwf-open-data/20251021/00z/aifs-single/0p25/oper/20251021000000-126h-oper-fc.grib2
-#       https://storage.googleapis.com/ecmwf-open-data/20240611/00z/aifs/0p25/oper/20240611000000-12h-oper-fc.  
+#       https://storage.googleapis.com/ecmwf-open-data/20240611/00z/aifs/0p25/oper/20240611000000-12h-oper-fc.grib2
 #   --- Kun's outdir: /gpfs/f5/gfdl_w/scratch/Kun.Gao/DATA_for_nudge/aifs
 #
 # TODO:
@@ -60,7 +60,7 @@ foreach hour ($hour_list)
   set src_file = 'https://storage.googleapis.com/ecmwf-open-data/'${init_date}'/'${init_hh}'z/aifs-single/0p25/oper/'${filename}
   set dst_file = $dst_base/$date/$filename
 
-  if ( ! -f $dst_file) then
+  if ( ! -f $dst_file ) then
     set echo
     wget --no-verbose $src_file -O $dst_file
     unset echo
