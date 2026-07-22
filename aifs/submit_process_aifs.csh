@@ -33,8 +33,9 @@ set echo
 set date_str = 2025080100   # start date (YYYYMMDDHH)
 set date_end = 2025103100   # end date (YYYYMMDDHH)
 set int_hour = 06           # interval in hours
-set njob_max = 50           # max number of jobs queued at any one time
+set njob_max = 200          # max number of jobs queued at any one time
 set basescript = ${HOME}/NGGPS/nudge_scripts/aifs/run_process_aifs.csh
+cd `dirname ${basescript}` || exit 1
 set date_list = (`../utils/gen_date_list.csh $date_str $date_end $int_hour`)
 set njobs = `squeue -h -u ${USER} -o '%10i %90j %12r' -t RUNNING,PENDING | grep -v 'JobHeldUser' | grep -c 'process_aifs_'`
 
