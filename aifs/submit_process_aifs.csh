@@ -30,10 +30,10 @@ echo "==================== submit_process_aifs.csh starting on `hostname` at `da
 set echo
 
 # --- user settings
-set date_str = 2025080100   # start date (YYYYMMDDHH)
-set date_end = 2025103100   # end date (YYYYMMDDHH)
+set date_str = 2024062900   # start date (YYYYMMDDHH)
+set date_end = 2024110100   # end date (YYYYMMDDHH)
 set int_hour = 06           # interval in hours
-set njob_max = 200          # max number of jobs queued at any one time
+set njob_max = 160          # max number of jobs queued at any one time
 set basescript = ${HOME}/NGGPS/nudge_scripts/aifs/run_process_aifs.csh
 cd `dirname ${basescript}` || exit 1
 set date_list = (`../utils/gen_date_list.csh $date_str $date_end $int_hour`)

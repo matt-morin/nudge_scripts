@@ -30,11 +30,12 @@ echo "==================== submit_get_aifs.csh starting on `hostname` at `date` 
 set echo
 
 # --- user settings
-set date_str = 2025080100   # start date (YYYYMMDDHH)
-set date_end = 2025103100   # end date (YYYYMMDDHH)
+set date_str = 2024062900   # start date (YYYYMMDDHH)
+set date_end = 2024110100   # end date (YYYYMMDDHH)
 set int_hour = 06           # interval in hours
-set njob_max = 200          # max number of jobs queued at any one time
+set njob_max = 20           # max number of jobs queued at any one time
 set basescript = ${HOME}/NGGPS/nudge_scripts/aifs/run_get_aifs.csh
+cd `dirname ${basescript}` || exit 1
 set date_list = (`../utils/gen_date_list.csh $date_str $date_end $int_hour`)
 set njobs = `squeue -h -u ${USER} -o '%10i %90j %12r' -t RUNNING,PENDING | grep -v 'JobHeldUser' | grep -c 'get_aifs_'`
 
@@ -61,7 +62,7 @@ foreach date ($date_list)
     echo 'Processing' $date
     set echo
     sbatch --job-name=${JOB_NAME} --export=date=${date},ALL $basescript
-    sleep 10
+    #sleep 5
     unset echo
     @ njobs ++
   endif
