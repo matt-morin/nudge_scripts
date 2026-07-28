@@ -1,4 +1,4 @@
-#!/bin/tcsh
+#!/bin/bash
 #SBATCH --chdir=/autofs/ncrc-svm1_home2/Matthew.Morin/NGGPS/nudge_scripts/aifs
 #SBATCH --output=./stdout/%x.out
 #SBATCH --open-mode=append
@@ -11,7 +11,7 @@
 #SBATCH --mail-type=fail
 
 # =================================================
-# ${HOME}/NGGPS/nudge_scripts/aifs/run_get_aifs.csh
+# ${HOME}/NGGPS/nudge_scripts/aifs/run_get_aifs.sh
 #   --- https://github.com/matt-morin/nudge_scripts/tree/production/aifs
 #   --- Adapted from Kun Gao by Matt Morin (UCAR/GFDL) 2026JUL21
 #   --- <Description>
@@ -20,7 +20,7 @@
 #   ---
 #
 # INPUT VARS:
-#   --- date: model init date in  YYYYMMDDHH
+#   --- YMDH: model init date in  YYYYMMDDHH
 #
 # OUTPUT:
 #   ---
@@ -32,44 +32,65 @@
 #   --- Kun's outdir: /gpfs/f5/gfdl_w/scratch/Kun.Gao/DATA_for_nudge/aifs
 #
 # TODO:
-#   --- Convert to bash
+#   ---
 #
 # UPDATES:
-#   [2026JUL21] Added doc. header and other features of my typical workflow scripts; Downloading out to 10 days (was 5); Stdout. mods.; Cosmetic mods.
+#   [2026JUL28] Adapted from run_get_aifs.csh; Converted to bash
 # =================================================
 
-echo "==================== run_get_aifs.csh starting on `hostname` at `date` ===================="
+echo "-----------------------------------------------------------------------------------------------------------"
+echo "--- STARTING run_get_aifs.sh on $(hostname) at $(date)"
+echo "-----------------------------------------------------------------------------------------------------------"
 
-set echo
+setx=${setx:-'set +x'}
+PS4='+ [$(date +"%H:%M:%S")] run_get_aifs.sh line ${LINENO}: '
+${setx}
 
-set dst_base = /gpfs/f5/gfdl_w/proj-shared/SHiELD_INPUT_DATA/AIFS/raw
+# ++++++++++++++ START OF MAIN USER SETTINGS +++++++++++++++ #
+# ++++++++++++++  END  OF MAIN USER SETTINGS +++++++++++++++ #
 
-mkdir -p $dst_base/$date
+# ++++++++++++++ START OF OTHER USER SETTINGS ++++++++++++++ #
+dst_base=/gpfs/f5/gfdl_w/proj-shared/SHiELD_INPUT_DATA/AIFS/raw
+# ++++++++++++++  END  OF OTHER USER SETTINGS ++++++++++++++ #
 
-set init_date = `echo $date | cut -c1-8`  # YYYYMMDD
-set init_hh = `echo $date | cut -c9-10`   # HH
-set init_year = `echo $date | cut -c1-4`  # YYYY
-
-set hour_list = ( `seq 0 6 240` ) # get forcast hour 0 to 240
-
-unset echo
-
-foreach hour ($hour_list)
-
-  set filename = ${date}'0000-'$hour'h-oper-fc.grib2'
-  if ( ${init_year} <= 2024 ) then
-    set src_file = 'https://storage.googleapis.com/ecmwf-open-data/'${init_date}'/'${init_hh}'z/aifs/0p25/oper/'${filename}
+set +x
+for var in YMDH dst_base; do
+  if [ -n "${!var:-}" ] ; then
+    echo "${var} is set to ${!var}"
   else
-    set src_file = 'https://storage.googleapis.com/ecmwf-open-data/'${init_date}'/'${init_hh}'z/aifs-single/0p25/oper/'${filename}
-  endif
-  set dst_file = $dst_base/$date/$filename
+    echo "ERROR: ${var} is not set! Exiting..."; set -x
+    exit 1
+  fi
+done
+${setx}
 
-  if ( ! -f $dst_file ) then
-    set echo
-    wget --no-verbose $src_file -O $dst_file
-    unset echo
-  endif
+mkdir -p ${dst_base}/${YMDH} || exit 1
 
-end
+init_YMD=${YMDH:0:8}  # YYYYMMDD
+init_CYC=${YMDH:8:2}  # HH
+init_YEAR=${YMDH:0:4} # YYYY
+fcsthr_list=$(seq 0 6 240) # get forcast hour 0 to 240
 
-echo "==================== run_get_aifs.csh finshed on `hostname` at `date` ===================="
+for fcsthr in ${fcsthr_list}; do
+
+  filename="${YMDH}0000-${fcsthr}h-oper-fc.grib2"
+  dst_file=${dst_base}/${YMDH}/${filename}
+
+  if [ ${init_YEAR} -le 2024 ]; then
+    src_file='https://storage.googleapis.com/ecmwf-open-data/'${init_YMD}'/'${init_CYC}'z/aifs/0p25/oper/'${filename}
+  else
+    src_file='https://storage.googleapis.com/ecmwf-open-data/'${init_YMD}'/'${init_CYC}'z/aifs-single/0p25/oper/'${filename}
+  fi
+
+  if [ ! -f ${dst_file} ]; then
+    set -x
+    wget --no-verbose $src_file -O ${dst_file}
+    { ${setx}; } 2>/dev/null
+  fi
+
+done # End of fcsthr loop
+
+set +x
+echo "-----------------------------------------------------------------------------------------------------------"
+echo "--- ENDING run_get_aifs.sh on $(hostname) at $(date)"
+echo "-----------------------------------------------------------------------------------------------------------"

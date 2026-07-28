@@ -1,4 +1,4 @@
-#!/bin/tcsh
+#!/bin/bash
 #SBATCH --chdir=/autofs/ncrc-svm1_home2/Matthew.Morin/NGGPS/nudge_scripts/aifs
 #SBATCH --output=./stdout/%x.out
 #SBATCH --open-mode=append
@@ -10,7 +10,7 @@
 #SBATCH --mail-type=fail
 
 # =================================================
-# ${HOME}/NGGPS/nudge_scripts/aifs/run_process_aifs.csh
+# ${HOME}/NGGPS/nudge_scripts/aifs/run_process_aifs.sh
 #   --- https://github.com/matt-morin/nudge_scripts/tree/production/aifs
 #   --- Adapted from Kun Gao by Matt Morin (UCAR/GFDL) 2026JUL21
 #   --- <Description>
@@ -19,7 +19,7 @@
 #   ---
 #
 # INPUT VARS:
-#   --- date: model init date in  YYYYMMDDHH
+#   --- YMDH: model init date in  YYYYMMDDHH
 #
 # OUTPUT:
 #   ---
@@ -28,48 +28,66 @@
 #   --- Kun's outdir: /gpfs/f5/gfdl_w/scratch/Kun.Gao/DATA_for_nudge/aifs
 #
 # TODO:
-#   --- Convert to bash
+#   ---
 #
 # UPDATES:
-#   [2026JUL22] Switched from dtn partition to c5 cluster; Added doc. header and other features of my typical workflow scripts; Downloading out to 10 days (was 5); Stdout. mods.; Cosmetic mods.
+#   [2026JUL28] Adapted from run_process_aifs.csh; Converted to bash
 # =================================================
 
-echo "==================== run_process_aifs.csh starting on `hostname` at `date` ===================="
+echo "-----------------------------------------------------------------------------------------------------------"
+echo "--- STARTING run_process_aifs.sh on $(hostname) at $(date)"
+echo "-----------------------------------------------------------------------------------------------------------"
 
+source ${MODULESHOME}/init/bash
 module load cdo || exit 1
 
-set echo
+setx=${setx:-'set +x'}
+PS4='+ [$(date +"%H:%M:%S")] run_process_aifs.sh line ${LINENO}: '
+${setx}
 
-# input: date in YYYYMMDDHH
-set init_date = `echo $date | cut -c1-8`  # YYYYMMDD
-set init_hh = `echo $date | cut -c9-10`   # HH
+# ++++++++++++++ START OF MAIN USER SETTINGS +++++++++++++++ #
+# ++++++++++++++  END  OF MAIN USER SETTINGS +++++++++++++++ #
 
-set base = /gpfs/f5/gfdl_w/proj-shared/SHiELD_INPUT_DATA/AIFS
-set src_dir = "${base}/raw/${date}"
-set dst_dir = "${base}/processed/${init_date}.${init_hh}Z"
+# ++++++++++++++ START OF OTHER USER SETTINGS ++++++++++++++ #
+base=/gpfs/f5/gfdl_w/proj-shared/SHiELD_INPUT_DATA/AIFS
+init_YMD=${YMDH:0:8}  # YYYYMMDD
+init_CYC=${YMDH:8:2}  # HH
+fcsthr_list=$(seq 0 6 240) # get forcast hour 0 to 240
+src_dir=${base}/raw/${YMDH}
+dst_dir="${base}/processed/${init_YMD}.${init_CYC}Z"
+# ++++++++++++++  END  OF OTHER USER SETTINGS ++++++++++++++ #
 
-mkdir -p $dst_dir
-cd $dst_dir || exit 1
+set +x
+for var in YMDH base init_YMD init_CYC src_dir dst_dir; do
+  if [ -n "${!var:-}" ] ; then
+    echo "${var} is set to ${!var}"
+  else
+    echo "ERROR: ${var} is not set! Exiting..."; set -x
+    exit 1
+  fi
+done
+${setx}
 
-set hour_list = ( `seq 0 6 240` )
+mkdir -p ${dst_dir}
+cd ${dst_dir} || exit 1
 
-unset echo
+for fcsthr in ${fcsthr_list}; do
 
-foreach hour ($hour_list)
+  fcsthr_str="$(printf "%03d" ${fcsthr})"
+  filename="${src_dir}/${YMDH}0000-${fcsthr}h-oper-fc.grib2"
+  filename_nc="${YMDH}0000-${fcsthr_str}h-oper-fc.nc"
 
-  set hour_str = `printf "%03d" $hour`
+  if [ -f "${filename}" -a ! -f "${src_dir}/${filename_nc}" ]; then
+    set -x
+    cdo -f nc copy ${filename} tmp_${filename_nc}
+    cdo -sellonlatbox,0,360,-90,90 -invertlat -invertlev tmp_${filename_nc} ${filename_nc}
+    rm -f tmp_${filename_nc}
+    { ${setx}; } 2>/dev/null
+  fi
 
-  set filename = ${src_dir}/${date}'0000-'$hour'h-oper-fc.grib2'
-  set filename_nc = ${date}'0000-'$hour_str'h-oper-fc.nc'
+done # End of fcsthr loop
 
-  if ( -f ${filename} && ! -f ${src_dir}/${filename_nc} ) then
-    set echo
-    cdo -f nc copy $filename tmp_$filename_nc
-    cdo -sellonlatbox,0,360,-90,90 -invertlat -invertlev  tmp_$filename_nc $filename_nc
-    rm -f tmp_$filename_nc
-    unset echo
-  endif
-
-end
-
-echo "==================== run_process_aifs.csh finshed on `hostname` at `date` ===================="
+set +x
+echo "-----------------------------------------------------------------------------------------------------------"
+echo "--- ENDING run_process_aifs.sh on $(hostname) at $(date)"
+echo "-----------------------------------------------------------------------------------------------------------"

@@ -1,7 +1,6 @@
-#!/bin/tcsh
-
+#!/bin/bash
 # =================================================
-# ${HOME}/NGGPS/nudge_scripts/aifs/submit_get_aifs.csh
+# ${HOME}/NGGPS/nudge_scripts/aifs/submit_get_aifs.sh
 #   --- https://github.com/matt-morin/nudge_scripts/tree/production/aifs
 #   --- Adapted from Kun Gao by Matt Morin (UCAR/GFDL) 2026JUL21
 #   --- <Description>
@@ -9,64 +8,100 @@
 # USAGE:
 #   ---
 #
-# DEPENDENCIES:
-#   --- ../utils/gen_date_list.csh
-#
 # INPUT VARS:
-#   --- date: model init date in  YYYYMMDDHH
+#   --- YMDH: model init date in  YYYYMMDDHH
 #
 # NOTES:
 #   --- Kun's outdir: /gpfs/f5/gfdl_w/scratch/Kun.Gao/DATA_for_nudge/aifs
 #
 # TODO:
-#   --- Convert to bash
+#   ---
 #
 # UPDATES:
-#   [2026JUL21] Added doc. header and other features of my typical workflow scripts; Stdout. mods.; Cosmetic mods.
+#   [2026JUL28] Adapted from submit_get_aifs.csh; Converted to bash
 # =================================================
 
-echo "==================== submit_get_aifs.csh starting on `hostname` at `date` ===================="
+# ----------------------------------------------------------- #
+CMD="$0 $*"
+IAM=($(pgrep -d " " -f -- "$CMD"))
+[ ${#IAM[@]} -gt 2 ] \
+  && { echo "NOTE: $CMD already running on `hostname` at `date`!"; ps uaxwf | grep -- "$CMD"; echo "Exiting..."; exit 0; }
+# ----------------------------------------------------------- #
 
-set echo
+echo "-----------------------------------------------------------------------------------------------------------"
+echo "--- STARTING submit_get_aifs.sh on $(hostname) at $(date)"
+echo "-----------------------------------------------------------------------------------------------------------"
 
-# --- user settings
-set date_str = 2024062900   # start date (YYYYMMDDHH)
-set date_end = 2024110100   # end date (YYYYMMDDHH)
-set int_hour = 06           # interval in hours
-set njob_max = 20           # max number of jobs queued at any one time
-set basescript = ${HOME}/NGGPS/nudge_scripts/aifs/run_get_aifs.csh
-cd `dirname ${basescript}` || exit 1
-set date_list = (`../utils/gen_date_list.csh $date_str $date_end $int_hour`)
-set njobs = `squeue -h -u ${USER} -o '%10i %90j %12r' -t RUNNING,PENDING | grep -v 'JobHeldUser' | grep -c 'get_aifs_'`
+setx=${setx:-'set +x'}
+PS4='+ [$(date +"%H:%M:%S")] submit_get_aifs.sh line ${LINENO}: '
+${setx}
 
-unset echo
-echo "date_list=${date_list}"
+# ++++++++++++++ START OF MAIN USER SETTINGS +++++++++++++++ #
+YMDH_start=$1                # start date (YYYYMMDDHH)
+YMDH_end=${2:-${YMDH_start}} # end date (YYYYMMDDHH)
+dCYC=${3:-6}                 # interval in hours
+njob_max=${4:-20}            # max number of jobs queued at any one time
+# ++++++++++++++  END  OF MAIN USER SETTINGS +++++++++++++++ #
 
-# --- loops over all dates
-foreach date ($date_list)
+# ++++++++++++++ START OF OTHER USER SETTINGS ++++++++++++++ #
+basescript=${HOME}/NGGPS/nudge_scripts/aifs/run_get_aifs.sh
+cd $(dirname ${basescript}) || exit 1
+njobs=$(squeue -h -u ${USER} -o '%10i %90j %12r' -t RUNNING,PENDING | grep -v 'JobHeldUser' | grep -c 'get_aifs_')
+# ++++++++++++++  END  OF OTHER USER SETTINGS ++++++++++++++ #
 
-  if ( ${njobs} >= ${njob_max} ) then
+set +x
+for var in YMDH_start YMDH_end dCYC njob_max basescript njobs; do
+  if [ -n "${!var:-}" ] ; then
+    echo "${var} is set to ${!var}"
+  else
+    echo "ERROR: ${var} is not set! Exiting..."; set -x
+    exit 1
+  fi
+done
+${setx}
+
+# --- loop over all dates
+YMDH=${YMDH_start}
+while [ ${YMDH} -le ${YMDH_end} ]; do
+
+  if [ -z "${YMDH}" ]; then
+    set +x; echo -e "\nERROR: YMDH not defined! Exiting...\n"; set -x
+    exit 1
+  else
+    if ! date -d "${YMDH:0:8} ${YMDH:8:2}" >/dev/null 2>&1; then
+      set +x; echo -e "\nERROR: YMDH (${YMDH}) isn't in the expected form. Exiting...\n"; set -x
+      exit 1
+    fi
+  fi
+
+  if [ ${njobs} -ge ${njob_max} ]; then
     echo "NOTE: njobs (${njobs}) >= njob_max (${njob_max}). Breaking out of loop..."
     break
-  endif
+  fi
 
-  set dst_dir = /gpfs/f5/gfdl_w/proj-shared/SHiELD_INPUT_DATA/AIFS/raw/$date
+  dst_dir=/gpfs/f5/gfdl_w/proj-shared/SHiELD_INPUT_DATA/AIFS/raw/${YMDH}
 
-  if ( ! -d $dst_dir ) then
-    set JOB_NAME = "get_aifs_${date}"
-    set InQueueFlag = `squeue -h -u ${USER} -o "%150j" | grep -wc "${JOB_NAME}"`
-    if ( ${InQueueFlag} > 0 ) then
+  if [ ! -d ${dst_dir} ]; then
+    JOB_NAME="get_aifs_${YMDH}"
+    InQueueFlag=$(squeue -h -u ${USER} -o "%150j" | grep -wc "${JOB_NAME}")
+    if [ ${InQueueFlag} -gt 0 ]; then
       echo "NOTE: ${JOB_NAME} already in queue! Moving on to next job..."
+      YMDH=$(date -u -d "${YMDH:0:8} ${YMDH:8:2} + ${dCYC} hours" +%Y%m%d%H)
       continue
-    endif
-    echo 'Processing' $date
-    set echo
-    sbatch --job-name=${JOB_NAME} --export=date=${date},ALL $basescript
-    #sleep 5
-    unset echo
-    @ njobs ++
-  endif
+    fi
+    echo "Processing ${YMDH}"
+    set -x
+    sbatch --job-name=${JOB_NAME} --export=YMDH=${YMDH},ALL ${basescript}
+    { ${setx}; } 2>/dev/null
+    ((njobs++))
+  fi
 
-end
+  YMDH=$(date -u -d "${YMDH:0:8} ${YMDH:8:2} + ${dCYC} hours" +%Y%m%d%H)
+  continue
 
-echo "==================== submit_get_aifs.csh finshed on `hostname` at `date` ===================="
+done # End of YMDH loop
+
+set +x
+echo "-----------------------------------------------------------------------------------------------------------"
+echo "--- ENDING submit_get_aifs.sh on $(hostname) at $(date)"
+echo "-----------------------------------------------------------------------------------------------------------"
