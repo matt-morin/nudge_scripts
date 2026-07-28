@@ -1,8 +1,9 @@
 #!/bin/tcsh
-#SBATCH --ntasks=1
+#SBATCH --chdir=/autofs/ncrc-svm1_home2/Matthew.Morin/NGGPS/nudge_scripts/aifs
 #SBATCH --output=./stdout/%x.out
 #SBATCH --open-mode=append
-#SBATCH --time=02:00:00
+#SBATCH --ntasks=1
+#SBATCH --time=00:30:00
 #SBATCH --partition=dtn_f5_f6
 #SBATCH --cluster=es
 #SBATCH --account=gfdl_w
@@ -47,6 +48,7 @@ mkdir -p $dst_base/$date
 
 set init_date = `echo $date | cut -c1-8`  # YYYYMMDD
 set init_hh = `echo $date | cut -c9-10`   # HH
+set init_year = `echo $date | cut -c1-4`  # YYYY
 
 set hour_list = ( `seq 0 6 240` ) # get forcast hour 0 to 240
 
@@ -55,9 +57,11 @@ unset echo
 foreach hour ($hour_list)
 
   set filename = ${date}'0000-'$hour'h-oper-fc.grib2'
-  #set filename_nc = ${date}'0000-'$hour'h-oper-fc.nc'
-
-  set src_file = 'https://storage.googleapis.com/ecmwf-open-data/'${init_date}'/'${init_hh}'z/aifs-single/0p25/oper/'${filename}
+  if ( ${init_year} <= 2024 ) then
+    set src_file = 'https://storage.googleapis.com/ecmwf-open-data/'${init_date}'/'${init_hh}'z/aifs/0p25/oper/'${filename}
+  else
+    set src_file = 'https://storage.googleapis.com/ecmwf-open-data/'${init_date}'/'${init_hh}'z/aifs-single/0p25/oper/'${filename}
+  endif
   set dst_file = $dst_base/$date/$filename
 
   if ( ! -f $dst_file ) then
