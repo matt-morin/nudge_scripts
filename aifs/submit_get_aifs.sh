@@ -18,7 +18,7 @@
 #   ---
 #
 # UPDATES:
-#   [2026JUL28] Adapted from submit_get_aifs.csh; Converted to bash
+#   [2026JUL28] Adapted from submit_get_aifs.csh; Converted to bash; Added my typical workflow input args.
 # =================================================
 
 # ----------------------------------------------------------- #
@@ -41,6 +41,10 @@ YMDH_start=$1                # start date (YYYYMMDDHH)
 YMDH_end=${2:-${YMDH_start}} # end date (YYYYMMDDHH)
 dCYC=${3:-6}                 # interval in hours
 njob_max=${4:-20}            # max number of jobs queued at any one time
+#
+USRDEF_QOS=${USRDEF_QOS:-${SLURM_JOB_QOS:-'normal'}} # normal|urgent|debug
+runmode=${runmode:-'realtime'}                       # retro|realtime
+run_fcst=${run_fcst:-'YES'}                          # YES|NO
 # ++++++++++++++  END  OF MAIN USER SETTINGS +++++++++++++++ #
 
 # ++++++++++++++ START OF OTHER USER SETTINGS ++++++++++++++ #
@@ -50,7 +54,7 @@ njobs=$(squeue -h -u ${USER} -o '%10i %90j %12r' -t RUNNING,PENDING | grep -v 'J
 # ++++++++++++++  END  OF OTHER USER SETTINGS ++++++++++++++ #
 
 set +x
-for var in YMDH_start YMDH_end dCYC njob_max basescript njobs; do
+for var in YMDH_start YMDH_end dCYC njob_max USRDEF_QOS runmode run_fcst basescript njobs; do
   if [ -n "${!var:-}" ] ; then
     echo "${var} is set to ${!var}"
   else
@@ -89,9 +93,10 @@ while [ ${YMDH} -le ${YMDH_end} ]; do
       YMDH=$(date -u -d "${YMDH:0:8} ${YMDH:8:2} + ${dCYC} hours" +%Y%m%d%H)
       continue
     fi
+    export YMDH USRDEF_QOS runmode run_fcst
     echo "Processing ${YMDH}"
     set -x
-    sbatch --job-name=${JOB_NAME} --export=YMDH=${YMDH},ALL ${basescript}
+    sbatch --job-name=${JOB_NAME} --export=ALL,YMDH,USRDEF_QOS,runmode,run_fcst ${basescript}
     { ${setx}; } 2>/dev/null
     ((njobs++))
   fi
