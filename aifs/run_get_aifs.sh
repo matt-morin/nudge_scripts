@@ -20,7 +20,7 @@
 #   ---
 #
 # INPUT VARS:
-#   --- YMDH: model init date in  YYYYMMDDHH
+#   --- YMDH: model init date in YYYYMMDDHH
 #
 # OUTPUT:
 #   ---
@@ -35,7 +35,7 @@
 #   ---
 #
 # UPDATES:
-#   [2026JUL28] Adapted from run_get_aifs.csh; Converted to bash
+#   [2026JUL28] Adapted from run_get_aifs.csh; Converted to bash; Added do_process (for new launch of submit_process_aifs.sh) and error checking; Added my typical workflow input args.
 # =================================================
 
 echo "-----------------------------------------------------------------------------------------------------------"
@@ -47,14 +47,20 @@ PS4='+ [$(date +"%H:%M:%S")] run_get_aifs.sh line ${LINENO}: '
 ${setx}
 
 # ++++++++++++++ START OF MAIN USER SETTINGS +++++++++++++++ #
+#YMDH=2026072700                                     # YYYYMMDDHH; Exported here by submit_get_aifs.sh
+USRDEF_QOS=${USRDEF_QOS:-${SLURM_JOB_QOS:-'normal'}} # normal|urgent|debug
+runmode=${runmode:-'realtime'}                       # retro|realtime
+run_fcst=${run_fcst:-'YES'}                          # YES|NO
+do_process=${do_process:-'YES'}                      # YES|NO
 # ++++++++++++++  END  OF MAIN USER SETTINGS +++++++++++++++ #
 
 # ++++++++++++++ START OF OTHER USER SETTINGS ++++++++++++++ #
 dst_base=/gpfs/f5/gfdl_w/proj-shared/SHiELD_INPUT_DATA/AIFS/raw
+errors=0   # For wget error tracking
 # ++++++++++++++  END  OF OTHER USER SETTINGS ++++++++++++++ #
 
 set +x
-for var in YMDH dst_base; do
+for var in YMDH USRDEF_QOS runmode run_fcst do_process dst_base; do
   if [ -n "${!var:-}" ] ; then
     echo "${var} is set to ${!var}"
   else
@@ -82,13 +88,33 @@ for fcsthr in ${fcsthr_list}; do
     src_file='https://storage.googleapis.com/ecmwf-open-data/'${init_YMD}'/'${init_CYC}'z/aifs-single/0p25/oper/'${filename}
   fi
 
-  if [ ! -f ${dst_file} ]; then
+  if [[ ! -f "${dst_file}" ]]; then
     set -x
-    wget --no-verbose $src_file -O ${dst_file}
+    wget --no-verbose $src_file -O ${dst_file} || ((errors++))
     { ${setx}; } 2>/dev/null
   fi
 
 done # End of fcsthr loop
+
+# Check if any errors occurred during the loop
+if [ ${errors} -gt 0 ]; then
+  echo "WARNING: fcsthr loop completed with ${errors} error(s)!"
+fi
+
+if [ "${do_process}" == 'YES' ]; then
+  # Check for seemingly successful retrieval of at least the 0-5 day grib2 data
+  cd ${dst_base}/${YMDH}/
+  if seq -f "${YMDH}0000-%gh-oper-fc.grib2" 0 6 120 | xargs -I {} test -s "{}"; then
+    echo "0-5 day data retrieval completed successfully. Launching submit_process_aifs.sh..."
+    export USRDEF_QOS runmode run_fcst
+    runscript=${HOME}/NGGPS/nudge_scripts/aifs/submit_process_aifs.sh
+    set -x
+    ${runscript} ${YMDH}
+    { ${setx}; } 2>/dev/null
+  else
+    echo "ERROR: Some 0-5 day grib2 files are missing or zero-sized! Will *not* be launching submit_process_aifs.sh!"
+  fi
+fi
 
 set +x
 echo "-----------------------------------------------------------------------------------------------------------"
