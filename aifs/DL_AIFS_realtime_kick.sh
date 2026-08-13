@@ -1,0 +1,1 @@
+../../data_transfer/GAEA/AIFS/DL_AIFS_realtime_kick.sh
