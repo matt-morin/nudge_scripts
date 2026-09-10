@@ -2,10 +2,10 @@
 #SBATCH --chdir=/autofs/ncrc-svm1_home2/Matthew.Morin/NGGPS/nudge_scripts/aifs
 #SBATCH --output=./stdout/%x.out
 #SBATCH --open-mode=append
+#SBATCH --cluster=es
+#SBATCH --partition=eslogin_c5
 #SBATCH --ntasks=1
 #SBATCH --time=00:30:00
-#SBATCH --partition=dtn_f5_f6
-#SBATCH --cluster=es
 #SBATCH --account=gfdl_w
 #SBATCH --mail-user=matthew.morin@noaa.gov
 #SBATCH --mail-type=fail
@@ -36,10 +36,11 @@
 #
 # UPDATES:
 #   [2026JUL28] Adapted from run_get_aifs.csh; Converted to bash; Added do_process (for new launch of submit_process_aifs.sh) and error checking; Added my typical workflow input args.
+#   [2026AUG21] Switched partition from dtn_f5_f6 to eslogin_c5 (downloads still work)
 # =================================================
 
 echo "-----------------------------------------------------------------------------------------------------------"
-echo "--- STARTING run_get_aifs.sh on $(hostname) at $(date)"
+echo "----- STARTING run_get_aifs.sh on $(hostname) at $(date)"
 echo "-----------------------------------------------------------------------------------------------------------"
 
 setx=${setx:-'set +x'}
@@ -118,5 +119,5 @@ fi
 
 set +x
 echo "-----------------------------------------------------------------------------------------------------------"
-echo "--- ENDING run_get_aifs.sh on $(hostname) at $(date)"
+echo "----- ENDING   run_get_aifs.sh on $(hostname) at $(date)"
 echo "-----------------------------------------------------------------------------------------------------------"
