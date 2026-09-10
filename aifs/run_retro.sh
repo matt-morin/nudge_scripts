@@ -32,7 +32,7 @@ retro_cases='YMDHlist.log'
 DriverScript='submit_get_aifs.sh'
 USRDEF_QOS='normal'  # normal|urgent|debug
 runmode='retro'      # retro|realtime
-run_fcst='NO'        # YES|NO         #TODO: Run fcst later
+run_fcst='YES'       # YES|NO         #TODO: Run fcst later
 njob_max=40
 # ++++++++++++++  END  OF MAIN USER SETTINGS +++++++++++++++ #
 
