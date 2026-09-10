@@ -85,7 +85,7 @@ while [ ${YMDH} -le ${YMDH_end} ]; do
 
   dst_dir=/gpfs/f5/gfdl_w/proj-shared/SHiELD_INPUT_DATA/AIFS/raw/${YMDH}
 
-  if [ ! -d ${dst_dir} ]; then
+  if [ ! -d "${dst_dir}" ] && [ ! -L "${dst_dir}" ]; then
     JOB_NAME="get_aifs_${YMDH}"
     InQueueFlag=$(squeue -h -u ${USER} -o "%150j" | grep -wc "${JOB_NAME}")
     if [ ${InQueueFlag} -gt 0 ]; then
@@ -93,7 +93,7 @@ while [ ${YMDH} -le ${YMDH_end} ]; do
       YMDH=$(date -u -d "${YMDH:0:8} ${YMDH:8:2} + ${dCYC} hours" +%Y%m%d%H)
       continue
     fi
-    export YMDH USRDEF_QOS runmode run_fcst
+    export YMDH USRDEF_QOS runmode run_fcst njob_max
     echo "Processing ${YMDH}"
     set -x
     sbatch --job-name=${JOB_NAME} --export=ALL,YMDH,USRDEF_QOS,runmode,run_fcst ${basescript}
@@ -108,5 +108,5 @@ done # End of YMDH loop
 
 set +x
 echo "-----------------------------------------------------------------------------------------------------------"
-echo "----- ENDING    submit_get_aifs.sh on $(hostname) at $(date)"
+echo "----- ENDING   submit_get_aifs.sh on $(hostname) at $(date)"
 echo "-----------------------------------------------------------------------------------------------------------"
