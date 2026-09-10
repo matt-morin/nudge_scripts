@@ -19,7 +19,7 @@
 #   ---
 #
 # INPUT VARS:
-#   --- YMDH: model init date in  YYYYMMDDHH
+#   --- YMDH: model init date in YYYYMMDDHH
 #
 # OUTPUT:
 #   ---
@@ -35,7 +35,7 @@
 # =================================================
 
 echo "-----------------------------------------------------------------------------------------------------------"
-echo "--- STARTING run_process_aifs.sh on $(hostname) at $(date)"
+echo "----- STARTING run_process_aifs.sh on $(hostname) at $(date)"
 echo "-----------------------------------------------------------------------------------------------------------"
 
 source ${MODULESHOME}/init/bash
@@ -112,5 +112,5 @@ fi
 
 set +x
 echo "-----------------------------------------------------------------------------------------------------------"
-echo "--- ENDING run_process_aifs.sh on $(hostname) at $(date)"
+echo "----- ENDING   run_process_aifs.sh on $(hostname) at $(date)"
 echo "-----------------------------------------------------------------------------------------------------------"
