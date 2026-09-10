@@ -29,7 +29,7 @@ IAM=($(pgrep -d " " -f -- "$CMD"))
 # ----------------------------------------------------------- #
 
 echo "-----------------------------------------------------------------------------------------------------------"
-echo "--- STARTING submit_process_aifs.sh on $(hostname) at $(date)"
+echo "----- STARTING submit_process_aifs.sh on $(hostname) at $(date)"
 echo "-----------------------------------------------------------------------------------------------------------"
 
 setx=${setx:-'set +x'}
@@ -40,7 +40,7 @@ ${setx}
 YMDH_start=$1                # start date (YYYYMMDDHH)
 YMDH_end=${2:-${YMDH_start}} # end date (YYYYMMDDHH)
 dCYC=${3:-6}                 # interval in hours
-njob_max=${4:-20}            # max number of jobs queued at any one time
+njob_max=${4:-100}           # max number of jobs queued at any one time
 #
 USRDEF_QOS=${USRDEF_QOS:-${SLURM_JOB_QOS:-'normal'}} # normal|urgent|debug
 runmode=${runmode:-'realtime'}                       # retro|realtime
@@ -111,5 +111,5 @@ done # End of YMDH loop
 
 set +x
 echo "-----------------------------------------------------------------------------------------------------------"
-echo "--- ENDING submit_process_aifs.sh on $(hostname) at $(date)"
+echo "----- ENDING   submit_process_aifs.sh on $(hostname) at $(date)"
 echo "-----------------------------------------------------------------------------------------------------------"
